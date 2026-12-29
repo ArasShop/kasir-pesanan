@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Kasir Pesanan</title>
+<meta name="claude:search" content="Aplikasi kasir berbasis pesanan pelanggan (order-based POS). Buka tagihan per nama, tambah pesanan susulan, lalu bayar sekali di akhir. Tampilan seperti nota dapur, cocok untuk warung dan kafe.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f6b60">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#dfe8e5;--card:#fff;--ink:#12302d;--mute:#5a706d;--main:#0f6b60;--on:#fff;--hot:#b5381f;--line:#bfcfcb;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1c1a;--card:#172a27;--ink:#e6f1ee;--mute:#9bb3ae;--main:#4fc2b0;--on:#06201c;--hot:#ff8a70;--line:#31504a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1c1a;--card:#172a27;--ink:#e6f1ee;--mute:#9bb3ae;--main:#4fc2b0;--on:#06201c;--hot:#ff8a70;--line:#31504a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:14px 14px 90px}
+h1,h2,.big{font-family:'Barlow Condensed',sans-serif;margin:0 0 10px;line-height:1.1}
+h1{font-size:30px}h2{font-size:22px}.big{font-size:26px}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-width:100%}
+button{cursor:pointer;font-weight:600}.p{background:var(--main);color:var(--on);border-color:var(--main)}.x{color:var(--hot)}
+input,select{width:100%;margin-bottom:8px}
+.t{background:var(--card);padding:14px 14px 18px;margin-bottom:12px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+.r{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0}
+.r>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+small{color:var(--mute)}.void{text-decoration:line-through;color:var(--mute)}
+.o{border-top:2px dashed var(--line);margin-top:10px;padding-top:6px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1}
+@media print{:root{--bg:#fff;--card:#fff;--ink:#000;--mute:#333;--line:#000}nav,button,input,#pasang,.r:has(.void){display:none!important}main{max-width:72mm;padding:0;margin:0}.t{-webkit-mask:none;mask:none;padding:0}body{font-size:12px}}
+</style></head><body><button id="pasang" class="p" hidden style="display:none;margin:10px auto">Pasang aplikasi</button><main id="m"></main><nav id="n"></nav>
+<script>
+const K='kasirPesanan1';
+let D={bills:[]};
+try{D=JSON.parse(localStorage.getItem(K))||D}catch(e){}
+let V='list',B=null,C=[],Q='',msg='';
+const $=id=>document.getElementById(id),rp=v=>'Rp'+v.toLocaleString('id-ID'),e=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const jam=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(x){msg='Data tidak bisa disimpan di perangkat ini.'}};
+const total=b=>b.o.reduce((t,o)=>t+o.i.reduce((a,i)=>a+(i.v?0:i.h*i.q),0),0);
+const cur=()=>D.bills.find(b=>b.id==B);
+const btn=(a,l,c='')=>`<button class="${c}" data-a="${a}">${l}</button>`;
+const row=(a,b)=>`<div class="r"><span>${a}</span>${b}</div>`;
+function cards(){return D.bills.filter(b=>!b.paid&&(b.n+' '+b.meja).toLowerCase().includes(Q.toLowerCase())).map(b=>`<div class="t" data-a="open:${b.id}">${row(`<span class="big">${e(b.n)}</span><br><small>${b.meja?'Meja '+e(b.meja)+', ':''}${b.o.length} pesanan</small>`,`<b>${rp(total(b))}</b>`)}${btn('open:'+b.id,'Buka tagihan')}</div>`).join('')||'<p>Belum ada tagihan terbuka. Isi nama pelanggan di atas untuk memulai.</p>'}
+function draw(){
+let h=msg?`<p class="x">${msg}</p>`:'';msg='';const b=cur();
+if(V=='list')h+=`<h1>Tagihan terbuka</h1><div class="t"><input id="nm" placeholder="Nama pelanggan"><input id="mj" placeholder="Nomor meja (opsional)">${btn('new','Buat tagihan','p')}</div><input id="q" placeholder="Cari nama atau meja" value="${e(Q)}"><div id="c">${cards()}</div>`;
+if(V=='bill'){h+=`${btn('go:list','Kembali')}<div class="t"><h1>${e(b.n)}</h1><small>${b.meja?'Meja '+e(b.meja):'Tanpa meja'}${b.paid?', lunas '+b.m+' '+jam(b.paid):''}</small>`+
+b.o.map((o,x)=>`<div class="o">${row(`<b>Pesanan ke-${x+1}</b> <small>${jam(o.t)}</small>`,b.paid?'':btn('st:'+x,o.done?'Sudah diantar':'Diproses',o.done?'':'x'))}`+o.i.map((i,y)=>row(`<span class="${i.v?'void':''}">${i.q} × ${e(i.n)}</span>${i.c?'<br><small>'+e(i.c)+'</small>':''}${i.v?'<br><small>Batal: '+e(i.v)+'</small>':''}`,`<span>${rp(i.h*i.q)}</span>${b.paid||i.v?'':btn(`void:${x}:${y}`,'Batal','x')}`)).join('')+'</div>').join('')+
+`<div class="o">${row('<span class="big">Total</span>',`<span class="big">${rp(total(b))}</span>`)}${b.paid&&b.m=='Tunai'?row('Diterima',rp(b.u))+row('Kembalian',rp(b.u-total(b))):''}</div></div>`;
+if(b.paid)h+=`<div class="t"><input id="wa" type="tel" placeholder="No. WhatsApp pelanggan, mis. 0812..."> ${btn('wa','Kirim via WhatsApp','p')} ${btn('print','Cetak struk')}</div>`;
+if(!b.paid)h+=btn('go:add','Tambah pesanan','p')+(total(b)?`<div class="t" style="margin-top:12px"><h2>Pembayaran</h2><select id="mt"><option>Tunai</option><option>QRIS</option></select><input id="u" type="number" inputmode="numeric" placeholder="Uang diterima (untuk tunai)">${btn('pay','Terima pembayaran','p')}</div>`:' '+btn('del','Hapus tagihan kosong','x'))}
+if(V=='add'){h+=`${btn('go:bill','Kembali')}<h1>Pesanan untuk ${e(b.n)}</h1><div class="t"><input id="in" placeholder="Nama pesanan"><input id="iq" type="number" inputmode="numeric" min="1" value="1" placeholder="Jumlah"><input id="ih" type="number" inputmode="numeric" placeholder="Harga satuan"><input id="ic" placeholder="Catatan (opsional)">${btn('line','Tambah ke daftar')}</div>`+(C.length?`<div class="t">${C.map((i,y)=>row(`${i.q} × ${e(i.n)}${i.c?'<br><small>'+e(i.c)+'</small>':''}`,`<span>${rp(i.h*i.q)}</span>${btn('drop:'+y,'Hapus','x')}`)).join('')}</div>`:'')+btn('send',`Simpan pesanan (${rp(C.reduce((a,i)=>a+i.h*i.q,0))})`,'p')}
+if(V=='hist'){const p=D.bills.filter(b=>b.paid).reverse(),t=p.filter(b=>new Date(b.paid).toDateString()==new Date().toDateString());h+=`<h1>Riwayat</h1><div class="t">Omzet hari ini<div class="big">${rp(t.reduce((a,b)=>a+total(b),0))}</div>${t.length} transaksi</div>`+(p.length?`<div class="t">${btn('csv','Unduh riwayat (Excel)','p')} ${unduh.length?btn('clear','Hapus yang sudah diunduh','x'):''}</div>`:'')+p.map(b=>`<div class="t">${row(`<b>${e(b.n)}</b><br><small>${new Date(b.paid).toLocaleDateString('id-ID')} ${jam(b.paid)}, ${b.m}</small>`,rp(total(b)))}${btn('open:'+b.id,'Lihat struk')}</div>`).join('')}
+$('m').innerHTML=h;
+$('n').innerHTML=[['list','Tagihan'],['hist','Riwayat']].map(x=>btn('go:'+x[0],x[1],V==x[0]?'p':'')).join('');
+}
+let ask=null,unduh=[];
+function teksStruk(b){
+  const baris=b.o.flatMap(o=>o.i).filter(i=>!i.v).map(i=>`${i.q} x ${i.n} = ${rp(i.h*i.q)}`);
+  return ['*STRUK PEMBAYARAN*','Pelanggan: '+b.n+(b.meja?' (Meja '+b.meja+')':''),new Date(b.paid).toLocaleString('id-ID'),'',...baris,'','*Total: '+rp(total(b))+'*','Bayar: '+b.m,...(b.m=='Tunai'?['Diterima: '+rp(b.u),'Kembali: '+rp(b.u-total(b))]:[]),'','Terima kasih!'].join('\n');
+}
+function buatXlsx(rows,lebar){
+  const x=v=>String(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+  const huruf=i=>String.fromCharCode(65+i);
+  const data=rows.map((r,y)=>`<row r="${y+1}">`+r.map((v,k)=>typeof v=='number'?`<c r="${huruf(k)}${y+1}"><v>${v}</v></c>`:`<c r="${huruf(k)}${y+1}" t="inlineStr"><is><t>${x(v)}</t></is></c>`).join('')+'</row>').join('');
+  const ns='http://schemas.openxmlformats.org/',h='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const rel=(t,f)=>`${h}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/${t}" Target="${f}"/></Relationships>`;
+  const tipe='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const files=[['[Content_Types].xml',`${h}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${tipe}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${tipe}worksheet+xml"/></Types>`],
+  ['_rels/.rels',rel('officeDocument','xl/workbook.xml')],
+  ['xl/workbook.xml',`${h}<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><sheets><sheet name="Riwayat" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+  ['xl/_rels/workbook.xml.rels',rel('worksheet','worksheets/sheet1.xml')],
+  ['xl/worksheets/sheet1.xml',`${h}<worksheet xmlns="${ns}spreadsheetml/2006/main"><cols>${lebar.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${data}</sheetData></worksheet>`]];
+  // zip tanpa kompresi
+  const enc=new TextEncoder(),crc=d=>{let c=-1;for(const b of d){c^=b;for(let k=0;k<8;k++)c=c>>>1^(c&1?0xedb88320:0)}return(c^-1)>>>0};
+  const le=(n,p)=>Array.from({length:p},(_,i)=>n>>>8*i&255),out=[],dir=[];let pos=0;
+  for(const [nama,isi] of files){
+    const n=enc.encode(nama),d=enc.encode(isi),inti=[...le(20,2),...le(0,2),...le(0,2),...le(0,2),...le(33,2),...le(crc(d),4),...le(d.length,4),...le(d.length,4),...le(n.length,2),...le(0,2)];
+    out.push(new Uint8Array([...le(0x04034b50,4),...inti]),n,d);
+    dir.push(new Uint8Array([...le(0x02014b50,4),...le(20,2),...inti,...le(0,2),...le(0,2),...le(0,2),...le(0,4),...le(pos,4)]),n);
+    pos+=30+n.length+d.length;
+  }
+  const besar=dir.reduce((t,p)=>t+p.length,0);
+  return new Blob([...out,...dir,new Uint8Array([...le(0x06054b50,4),...le(0,4),...le(files.length,2),...le(files.length,2),...le(besar,4),...le(pos,4),...le(0,2)])],{type:tipe+'sheet'});
+}
+function unduhCSV(){
+  const paid=D.bills.filter(b=>b.paid);
+  const rows=[['No','Tanggal bayar','Pelanggan','Meja','Pesanan ke','Nama pesanan','Jumlah','Harga','Subtotal','Catatan','Alasan batal','Metode']];
+  paid.forEach((b,n)=>b.o.forEach((o,x)=>o.i.forEach(i=>rows.push([n+1,new Date(b.paid).toLocaleString('id-ID'),b.n,b.meja,x+1,i.n,i.q,i.h,i.v?0:i.h*i.q,i.c||'',i.v||'',b.m]))));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(buatXlsx(rows,[5,21,18,7,12,24,8,11,12,20,18,9]));
+  a.download='riwayat-kasir-'+new Date().toISOString().slice(0,10)+'.xlsx';
+  document.body.appendChild(a);a.click();a.remove();
+  unduh=paid.map(b=>b.id);
+}
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id=='q'){Q=t.value;$('c').innerHTML=cards()}});
+document.addEventListener('click',ev=>{
+const el=ev.target.closest('[data-a]');if(!el)return;const [a,x,y]=el.dataset.a.split(':'),b=cur();
+if(a=='print'){window.print();return}
+if(a=='wa'){let no=$('wa').value.replace(/\D/g,'');if(no[0]=='0')no='62'+no.slice(1);window.open('https://wa.me/'+no+'?text='+encodeURIComponent(teksStruk(b)),'_blank');return}
+if(a=='csv'){unduhCSV();draw();return}
+if(a=='clear'){if(ask!='clear'){ask='clear';el.textContent='File Excel sudah tersimpan? Tekan lagi untuk hapus';return}D.bills=D.bills.filter(z=>!unduh.includes(z.id));unduh=[]}
+if(a=='go'){V=x;if(x!='add')C=[]}
+if(a=='open'){B=+x;V='bill'}
+if(a=='new'){const n=$('nm').value.trim(),meja=$('mj').value.trim();if(!n)msg='Isi nama pelanggan dulu.';else if(D.bills.some(z=>!z.paid&&z.n.toLowerCase()==n.toLowerCase()&&z.meja==meja))msg='Tagihan dengan nama dan meja ini masih terbuka. Buka tagihan itu atau bedakan namanya.';else{B=Date.now();D.bills.push({id:B,n,meja,o:[]});V='add';C=[]}}
+if(a=='line'||a=='send'){const n=$('in').value.trim(),q=+$('iq').value,h=$('ih').value;
+  if(a=='line'||n||h){if(!n||!Number.isInteger(q)||q<1||h===''||+h<0){msg='Isi nama pesanan, jumlah, dan harga.';const simpan=['in','iq','ih','ic'].map(k=>$(k).value);draw();['in','iq','ih','ic'].forEach((k,j)=>$(k).value=simpan[j]);return}C.push({n,q,h:+h,c:$('ic').value.trim()})}}
+if(a=='drop')C.splice(+x,1);
+if(a=='send'){if(!C.length)msg='Tulis minimal satu pesanan.';else{b.o.push({t:Date.now(),i:C});C=[];V='bill'}}
+if(a=='st')b.o[x].done=!b.o[x].done;
+if(a=='void'){if(ask!=el.dataset.a){ask=el.dataset.a;el.insertAdjacentHTML('afterend','<input id="why" placeholder="Alasan, lalu tekan Batal lagi">');return}const r=$('why').value.trim();if(!r)return;const i=b.o[x].i[y];i.v=r;}
+if(a=='del'){D.bills=D.bills.filter(z=>z!=b);V='list'}
+if(a=='pay'){const m=$('mt').value,u=+$('u').value;if(m=='Tunai'&&u<total(b))msg='Uang diterima kurang dari total.';else{b.m=m;b.u=u;b.paid=Date.now()}}
+ask=null;save();draw();
+});
+draw();
+</script>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(console.error);
+const tombol=document.getElementById('pasang');let janji;
+const tampil=v=>{tombol.hidden=!v;tombol.style.display=v?'block':'none'};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();janji=e;tampil(true)});
+tombol.onclick=()=>{janji.prompt();tampil(false)};
+addEventListener('appinstalled',()=>tampil(false));
+</script></body></html>
